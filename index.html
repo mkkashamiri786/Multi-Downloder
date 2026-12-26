@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="ur">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Video Downloader</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; max-width: 100%; overflow-x: hidden; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(160deg, #0b1220 0%, #0f172a 45%, #1e293b 100%);
+    min-height: 100dvh;
+    color: #e2e8f0;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wrap { width: 100%; max-width: 640px; margin: 0 auto; padding: 20px 16px 28px; }
+  h1 { font-size: 1.45rem; line-height: 1.25; margin-bottom: 6px; }
+  .sub { color: #94a3b8; font-size: .92rem; line-height: 1.5; margin-bottom: 16px; }
+
+  .platforms { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .platforms span {
+    font-size: .78rem; font-weight: 600; color: #cbd5e1;
+    background: rgba(51,65,85,.55); border: 1px solid #334155;
+    padding: 6px 11px; border-radius: 999px; white-space: nowrap;
+  }
+
+  .card {
+    background: rgba(30,41,59,.92); border: 1px solid #334155; border-radius: 18px;
+    padding: 18px 16px; box-shadow: 0 18px 44px rgba(0,0,0,.42);
+  }
+  label { display: block; font-size: .86rem; font-weight: 600; color: #cbd5e1; margin-bottom: 8px; }
+  .input-row { display: flex; gap: 8px; width: 100%; }
+  input[type="url"] {
+    flex: 1 1 auto; min-width: 0; min-height: 50px; padding: 12px 13px;
+    border-radius: 12px; border: 1.5px solid #475569; background: #0b1220;
+    color: #f1f5f9; font-size: 1rem; outline: none;
+  }
+  input[type="url"]::placeholder { color: #64748b; font-size: .92rem; }
+  input[type="url"]:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,.25); }
+  button { font-family: inherit; cursor: pointer; border: none; min-height: 48px; }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  .paste-btn {
+    flex: 0 0 auto; padding: 0 16px; border-radius: 12px;
+    background: #334155; color: #e2e8f0; font-size: .95rem; font-weight: 600;
+  }
+  .paste-btn:active:not(:disabled) { background: #475569; }
+  .search-btn {
+    width: 100%; margin-top: 12px; padding: 14px; border-radius: 12px;
+    background: #2563eb; color: #fff; font-size: 1.05rem; font-weight: 700;
+  }
+  .search-btn:active:not(:disabled) { background: #1d4ed8; transform: scale(.995); }
+
+  .status { margin-top: 16px; font-size: .93rem; line-height: 1.55; display: none; }
+  .status.show { display: block; }
+  .status.error { color: #fca5a5; background: rgba(127,29,29,.28); border: 1px solid rgba(248,113,113,.45); padding: 12px 14px; border-radius: 12px; }
+  .status.ok { color: #86efac; background: rgba(20,83,45,.32); border: 1px solid rgba(74,222,128,.45); padding: 12px 14px; border-radius: 12px; }
+  .status.info { color: #fde68a; }
+
+  .loading { display: none; text-align: center; padding: 30px 10px 14px; }
+  .loading.show { display: block; }
+  .spinner {
+    width: 52px; height: 52px; margin: 0 auto 16px; border-radius: 50%;
+    border: 5px solid #334155; border-top-color: #3b82f6;
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
+  .loading p { color: #cbd5e1; font-size: .98rem; font-weight: 600; }
+  .loading small { color: #7c8da6; display: block; margin-top: 6px; font-size: .84rem; }
+
+  .result { display: none; margin-top: 20px; }
+  .result.show { display: block; }
+  .video-box { border-radius: 14px; overflow: hidden; background: #000; border: 1px solid #334155; }
+  video { display: block; width: 100%; max-height: 62dvh; background: #000; }
+  audio { display: block; width: 100%; }
+  .meta { margin-top: 14px; }
+  .meta h2 { font-size: 1.02rem; line-height: 1.45; overflow-wrap: anywhere; }
+  .meta-line { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; color: #94a3b8; font-size: .86rem; }
+  .meta-line b { color: #cbd5e1; font-weight: 600; }
+
+  .quality-label { margin: 18px 0 9px; font-size: .86rem; font-weight: 600; color: #cbd5e1; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    min-height: 44px; padding: 9px 15px; border-radius: 999px;
+    background: #0b1220; color: #cbd5e1; border: 1.5px solid #475569;
+    font-size: .9rem; font-weight: 600;
+  }
+  .chip.selected { background: #2563eb; border-color: #3b82f6; color: #fff; }
+
+  .download-btn {
+    width: 100%; margin-top: 18px; padding: 16px; border-radius: 14px;
+    background: #16a34a; color: #fff; font-size: 1.15rem; font-weight: 800;
+    box-shadow: 0 10px 26px rgba(22,163,74,.32);
+  }
+  .download-btn:active:not(:disabled) { background: #15803d; transform: scale(.995); }
+  .direct-btn {
+    width: 100%; margin-top: 10px; padding: 12px; border-radius: 12px;
+    background: transparent; color: #93c5fd; border: 1.5px solid #334155;
+    font-size: .93rem; font-weight: 600;
+  }
+
+  .progress { display: none; margin-top: 16px; }
+  .progress.show { display: block; }
+  .progress-track { height: 12px; border-radius: 999px; background: #0b1220; border: 1px solid #334155; overflow: hidden; }
+  .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #22c55e, #4ade80); border-radius: 999px; transition: width .2s ease; }
+  .progress-text { margin-top: 8px; font-size: .88rem; color: #cbd5e1; text-align: center; font-weight: 600; }
+
+  .note {
+    margin-top: 18px; color: #8ea0b8; font-size: .84rem; line-height: 1.65;
+    background: rgba(15,23,42,.6); border: 1px solid #263449; border-radius: 12px; padding: 13px 15px;
+  }
+  .note b { color: #cbd5e1; }
+  .steps { margin-top: 16px; color: #8ea0b8; font-size: .87rem; line-height: 1.7; padding-left: 20px; }
+  .steps b { color: #cbd5e1; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Video ka link paste karo, video download karo</h1>
+  <p class="sub">Link paste karte hi video khud show ho jayegi. Phir neeche green <b>Download Karo</b> button dabao, video download hona shuru ho jayegi.</p>
+
+  <div class="platforms" aria-label="Supported websites">
+    <span>TikTok</span><span>Instagram</span><span>Facebook</span>
+    <span>Twitter / X</span><span>Pinterest</span><span>SoundCloud</span>
+  </div>
+
+  <section class="card">
+    <label for="videoUrl">Video ka link yahan paste karo</label>
+    <div class="input-row">
+      <input id="videoUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="https://www.tiktok.com/@.../video/..." />
+      <button type="button" class="paste-btn" id="pasteBtn">Paste</button>
+    </div>
+    <button type="button" class="search-btn" id="searchBtn">Video Dhundo</button>
+
+    <div class="loading" id="loading" role="status" aria-live="polite">
+      <div class="spinner"></div>
+      <p>Loading... video dhund raha hoon</p>
+      <small>Thora intezaar karo, video abhi show ho jayegi.</small>
+    </div>
+
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+
+    <div class="result" id="result">
+      <div class="video-box" id="mediaBox"></div>
+      <div class="meta">
+        <h2 id="videoTitle"></h2>
+        <div class="meta-line" id="metaLine"></div>
+      </div>
+
+      <p class="quality-label">Quality / type chuno:</p>
+      <div class="chips" id="chips"></div>
+
+      <button type="button" class="download-btn" id="downloadBtn">⬇ Download Karo</button>
+      <button type="button" class="direct-btn" id="directBtn">Direct link kholo</button>
+
+      <div class="progress" id="progress">
+        <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+        <p class="progress-text" id="progressText"></p>
+      </div>
+    </div>
+  </section>
+
+  <ol class="steps">
+    <li><b>Step 1:</b> TikTok / Instagram waghera se video ka link copy karo.</li>
+    <li><b>Step 2:</b> Upar wali jagah par link paste karo — video khud show ho jayegi.</li>
+    <li><b>Step 3:</b> Neeche <b>Download Karo</b> dabao, download shuru ho jayega.</li>
+  </ol>
+
+  <p class="note">
+    <b>Note:</b> Download ki hui video phone ke <b>Downloads</b> folder mein save hoti hai aur aam tor par
+    <b>Gallery</b> mein khud show ho jati hai. Koi bhi website seedha Gallery folder ke andar file nahi daal sakti,
+    is liye agar Gallery mein foran na dikhe to Downloads folder check karo.
+    <br /><br />
+    <b>YouTube</b> ke links is mein nahi chalte. Sirf upar di gayi websites (TikTok, Instagram, Facebook,
+    Twitter/X, Pinterest, SoundCloud) ke links chalenge.
+  </p>
+</main>
+
+<script>
+(function () {
+  var API = 'https://multi-downloder.vercel.app/api/download';
+  var input = document.getElementById('videoUrl');
+  var pasteBtn = document.getElementById('pasteBtn');
+  var searchBtn = document.getElementById('searchBtn');
+  var loadingEl = document.getElementById('loading');
+  var statusEl = document.getElementById('status');
+  var resultEl = document.getElementById('result');
+  var mediaBox = document.getElementById('mediaBox');
+  var titleEl = document.getElementById('videoTitle');
+  var metaLine = document.getElementById('metaLine');
+  var chipsEl = document.getElementById('chips');
+  var downloadBtn = document.getElementById('downloadBtn');
+  var directBtn = document.getElementById('directBtn');
+  var progressEl = document.getElementById('progress');
+  var progressBar = document.getElementById('progressBar');
+  var progressText = document.getElementById('progressText');
+
+  var options = [];        // [{label, url, ext, type}]
+  var selectedIndex = 0;
+  var videoTitle = 'video';
+  var searching = false;
+  var downloading = false;
+  var lastSearchedUrl = '';
+
+  function setStatus(msg, type) {
+    if (!msg) { statusEl.className = 'status'; statusEl.textContent = ''; return; }
+    statusEl.textContent = msg;
+    statusEl.className = 'status show ' + (type || 'info');
+  }
+
+  function isValidUrl(text) {
+    try {
+      var u = new URL(text);
+      return u.protocol === 'http:' || u.protocol === 'https:';
+    } catch (e) { return false; }
+  }
+
+  function isYouTube(text) {
+    return /(^|\.)(youtube\.com|youtu\.be|youtube-nocookie\.com)/i.test(text);
+  }
+
+  function formatDuration(sec) {
+    sec = Number(sec);
+    if (!sec || !isFinite(sec) || sec <= 0) return '';
+    sec = Math.round(sec);
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    return h > 0 ? h + ':' + pad(m) + ':' + pad(s) : m + ':' + pad(s);
+  }
+
+  function extFromUrl(url, fallback) {
+    try {
+      var path = new URL(url).pathname;
+      var m = path.match(/\.([a-z0-9]{2,5})$/i);
+      if (m) return m[1].toLowerCase();
+    } catch (e) {}
+    return fallback || 'mp4';
+  }
+
+  function buildOptions(data) {
+    var list = [];
+    var seen = {};
+    function add(label, url, ext, type) {
+      if (!url || typeof url !== 'string' || !/^https?:\/\//i.test(url)) return;
+      if (seen[url]) return;
+      seen[url] = true;
+      list.push({ label: label, url: url, ext: (ext || extFromUrl(url, type === 'audio' ? 'mp3' : 'mp4')).replace(/^\./, ''), type: type || 'video' });
+    }
+    // formats array sab se pehle (quality ke sath)
+    if (Array.isArray(data.formats)) {
+      data.formats.forEach(function (f) {
+        if (!f) return;
+        var type = (f.type || 'video').toLowerCase();
+        var q = f.quality ? String(f.quality) : '';
+        var label;
+        if (type === 'audio') label = 'Audio Only' + (q ? ' (' + q + ')' : '');
+        else label = q ? ('Video ' + q) : 'Video';
+        add(label, f.download_url || f.url || f.link, f.extension, type);
+      });
+    }
+    if (data.video_hd) add('Video HD', data.video_hd, 'mp4', 'video');
+    if (data.video) add('Video (Normal)', data.video, 'mp4', 'video');
+    if (data.music) add('Audio Only', data.music, 'mp3', 'audio');
+    // Agar formats mein video na ho lekin video field ho to woh pehle aa jaye:
+    // video type ko audio se pehle rakho, baaki order waisa hi.
+    list.sort(function (a, b) {
+      if (a.type === b.type) return 0;
+      return a.type === 'video' ? -1 : 1;
+    });
+    return list;
+  }
+
+  function renderResult(data) {
+    options = buildOptions(data);
+    if (!options.length) {
+      setStatus('Video mil gayi lekin download link nahi mila. Thori der baad dobara try karo, ya koi doosra link paste karo.', 'error');
+      return;
+    }
+    selectedIndex = 0;
+    videoTitle = (data.title && String(data.title).trim()) || 'video';
+
+    // Preview player
+    mediaBox.innerHTML = '';
+    var firstVideo = null;
+    for (var i = 0; i < options.length; i++) {
+      if (options[i].type === 'video') { firstVideo = options[i]; break; }
+    }
+    if (firstVideo) {
+      var v = document.createElement('video');
+      v.controls = true;
+      v.playsInline = true;
+      v.setAttribute('playsinline', '');
+      v.preload = 'metadata';
+      if (data.thumbnail) v.poster = data.thumbnail;
+      v.src = firstVideo.url;
+      mediaBox.appendChild(v);
+    } else {
+      if (data.thumbnail) {
+        var img = document.createElement('img');
+        img.src = data.thumbnail;
+        img.alt = videoTitle;
+        img.style.cssText = 'display:block;width:100%;max-height:50dvh;object-fit:cover;';
+        mediaBox.appendChild(img);
+      }
+      var a = document.createElement('audio');
+      a.controls = true;
+      a.src = options[0].url;
+      mediaBox.appendChild(a);
+    }
+
+    titleEl.textContent = videoTitle;
+    metaLine.innerHTML = '';
+    function meta(label, value) {
+      if (!value) return;
+      var s = document.createElement('span');
+      var b = document.createElement('b');
+      b.textContent = label + ': ';
+      s.appendChild(b);
+      s.appendChild(document.createTextNode(value));
+      metaLine.appendChild(s);
+    }
+    meta('Website', data.platform ? String(data.platform) : '');
+    meta('Banane wala', data.author ? String(data.author) : '');
+    meta('Time', formatDuration(data.duration));
+
+    // Quality chips
+    chipsEl.innerHTML = '';
+    options.forEach(function (opt, idx) {
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'chip' + (idx === selectedIndex ? ' selected' : '');
+      chip.textContent = opt.label + ' · ' + opt.ext.toUpperCase();
+      chip.addEventListener('click', function () {
+        selectedIndex = idx;
+        var all = chipsEl.children;
+        for (var j = 0; j < all.length; j++) {
+          all[j].className = 'chip' + (j === idx ? ' selected' : '');
+        }
+        // Preview bhi selected video par le jao
+        var player = mediaBox.querySelector('video');
+        if (player && opt.type === 'video' && player.src !== opt.url) {
+          player.src = opt.url;
+        }
+        setStatus('', '');
+      });
+      chipsEl.appendChild(chip);
+    });
+
+    progressEl.className = 'progress';
+    progressBar.style.width = '0%';
+    resultEl.className = 'result show';
+    setStatus('Video mil gayi! Neeche Download Karo dabao, video download hona shuru ho jayegi.', 'ok');
+    resultEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function search(rawUrl) {
+    var url = (rawUrl != null ? String(rawUrl) : input.value).trim();
+    if (searching) return;
+    if (!url) {
+      setStatus('Pehle video ka link paste karo, phir Video Dhundo dabao.', 'error');
+      input.focus();
+      return;
+    }
+    if (!isValidUrl(url)) {
+      setStatus('Ye link sahi nahi lag raha. Poora link paste karo, jaise https://www.tiktok.com/@name/video/123456789', 'error');
+      return;
+    }
+    if (isYouTube(url)) {
+      setStatus('Maaf karo, YouTube ke links is downloader mein nahi chalte. TikTok, Instagram, Facebook, Twitter/X, Pinterest ya SoundCloud ka link paste karo.', 'error');
+      return;
+    }
+
+    searching = true;
+    lastSearchedUrl = url;
+    searchBtn.disabled = true;
+    pasteBtn.disabled = true;
+    resultEl.className = 'result';
+    setStatus('', '');
+    loadingEl.className = 'loading show';
+
+    var controller = ('AbortController' in window) ? new AbortController() : null;
+    var timer = setTimeout(function () { if (controller) controller.abort(); }, 45000);
+
+    fetch(API + '?url=' + encodeURIComponent(url), controller ? { signal: controller.signal } : {})
+      .then(function (res) {
+        return res.json().catch(function () { return null; }).then(function (data) {
+          return { ok: res.ok, status: res.status, data: data };
+        });
+      })
+      .then(function (r) {
+        var data = r.data;
+        if (!data) {
+          setStatus('Server se jawab samajh nahi aaya. Thori der baad dobara try karo.', 'error');
+          return;
+        }
+        if (data.status === 'error' || !r.ok) {
+          var msg = (data.message || '').toLowerCase();
+          if (msg.indexOf('unsupported') !== -1) {
+            setStatus('Ye website support nahi hoti. Sirf TikTok, Instagram, Facebook, Twitter/X, Pinterest aur SoundCloud ke links chalenge. YouTube ka link nahi chalega.', 'error');
+          } else if (msg.indexOf('missing') !== -1 || msg.indexOf('invalid') !== -1) {
+            setStatus('Link sahi nahi hai. Video ka poora link dobara copy karke paste karo.', 'error');
+          } else {
+            setStatus('Video nahi mil saki. Ho sakta hai video private ho ya link purana ho. Doosra link try karo, ya thori der baad dobara koshish karo.', 'error');
+          }
+          return;
+        }
+        renderResult(data);
+      })
+      .catch(function (err) {
+        if (err && err.name === 'AbortError') {
+          setStatus('Bohat der lag gayi (45 second se zyada). Internet check karke dobara try karo.', 'error');
+        } else {
+          setStatus('Internet ya server ka masla lag raha hai. Apna internet check karo aur dobara try karo.', 'error');
+        }
+      })
+      .then(function () {
+        clearTimeout(timer);
+        searching = false;
+        searchBtn.disabled = false;
+        pasteBtn.disabled = false;
+        loadingEl.className = 'loading';
+      });
+  }
+
+  function safeFilename(ext) {
+    var name = videoTitle
+      .replace(/[\\/:*?"<>|#%&{}$!'@+=`~]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 60)
+      .trim();
+    if (!name) name = 'video';
+    return name + '.' + ext;
+  }
+
+  function saveBlob(blob, filename) {
+    var blobUrl = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(blobUrl); }, 60000);
+  }
+
+  function fallbackDirect(opt) {
+    window.open(opt.url, '_blank', 'noopener');
+    setStatus('Seedha download shuru nahi ho saka, is liye video naye tab mein khol di hai. Wahan video par long-press (dabaye rakho) karke "Download" ya "Save video" chuno, video Gallery/Downloads mein save ho jayegi.', 'info');
+  }
+
+  function downloadSelected() {
+    if (downloading || !options.length) return;
+    var opt = options[selectedIndex];
+    downloading = true;
+    downloadBtn.disabled = true;
+    downloadBtn.textContent = 'Download ho raha hai...';
+    setStatus('', '');
+    progressEl.className = 'progress show';
+    progressBar.style.width = '0%';
+    progressText.textContent = 'Download shuru ho raha hai...';
+
+    fetch(opt.url)
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        var total = Number(res.headers.get('content-length')) || 0;
+        if (!res.body || !res.body.getReader) {
+          progressText.textContent = 'Download ho raha hai, intezaar karo...';
+          return res.blob();
+        }
+        var reader = res.body.getReader();
+        var chunks = [];
+        var received = 0;
+        function pump() {
+          return reader.read().then(function (r) {
+            if (r.done) {
+              return new Blob(chunks, { type: res.headers.get('content-type') || (opt.type === 'audio' ? 'audio/mpeg' : 'video/mp4') });
+            }
+            chunks.push(r.value);
+            received += r.value.length;
+            var mb = (received / (1024 * 1024)).toFixed(1);
+            if (total > 0) {
+              var pct = Math.min(100, Math.round((received / total) * 100));
+              progressBar.style.width = pct + '%';
+              progressText.textContent = 'Download ho raha hai... ' + pct + '% (' + mb + ' MB / ' + (total / (1024 * 1024)).toFixed(1) + ' MB)';
+            } else {
+              progressBar.style.width = '60%';
+              progressText.textContent = 'Download ho raha hai... ' + mb + ' MB aa gaya hai';
+            }
+            return pump();
+          });
+        }
+        return pump();
+      })
+      .then(function (blob) {
+        if (!blob || blob.size === 0) throw new Error('empty');
+        progressBar.style.width = '100%';
+        progressText.textContent = 'Download mukammal! (' + (blob.size / (1024 * 1024)).toFixed(1) + ' MB)';
+        saveBlob(blob, safeFilename(opt.ext));
+        setStatus('Ho gaya! Video Downloads folder mein save ho gayi hai. Gallery khol kar check karo, aam tor par wahan khud show ho jati hai.', 'ok');
+      })
+      .catch(function () {
+        progressEl.className = 'progress';
+        fallbackDirect(opt);
+      })
+      .then(function () {
+        downloading = false;
+        downloadBtn.disabled = false;
+        downloadBtn.textContent = '⬇ Download Karo';
+      });
+  }
+
+  // Paste karte hi khud search shuru
+  input.addEventListener('paste', function () {
+    setTimeout(function () {
+      var val = input.value.trim();
+      if (val && val !== lastSearchedUrl) search(val);
+    }, 60);
+  });
+
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); search(); }
+  });
+
+  searchBtn.addEventListener('click', function () { search(); });
+
+  pasteBtn.addEventListener('click', function () {
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      navigator.clipboard.readText().then(function (text) {
+        var val = (text || '').trim();
+        if (!val) {
+          setStatus('Clipboard khaali hai. Pehle video ka link copy karo, phir Paste dabao.', 'error');
+          return;
+        }
+        input.value = val;
+        search(val);
+      }).catch(function () {
+        setStatus('Clipboard se link nahi mil saka (browser ne ijazat nahi di). Upar wali jagah par long-press karke "Paste" chuno, video khud show ho jayegi.', 'error');
+        input.focus();
+      });
+    } else {
+      setStatus('Is browser mein Paste button nahi chal sakta. Upar wali jagah par long-press karke "Paste" chuno, video khud show ho jayegi.', 'error');
+      input.focus();
+    }
+  });
+
+  downloadBtn.addEventListener('click', downloadSelected);
+
+  directBtn.addEventListener('click', function () {
+    if (!options.length) return;
+    window.open(options[selectedIndex].url, '_blank', 'noopener');
+    setStatus('Video naye tab mein khul gayi hai. Wahan long-press karke "Download" ya "Save video" chuno.', 'info');
+  });
+})();
+</script>
+</body>
+</html>
