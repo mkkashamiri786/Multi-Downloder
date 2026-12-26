@@ -1,0 +1,41 @@
+VIDEO DOWNLOADER - UPLOAD GUIDE (Roman Urdu)
+============================================
+
+ZIP KE ANDAR KYA HAI
+--------------------
+1. index.html            <- poori website isi aik file mein hai
+2. GUIDE-ROMAN-URDU.txt  <- ye guide
+
+UPLOAD KARNE KA TAREEQA
+-----------------------
+InfinityFree par:
+1. ZIP extract karo.
+2. File Manager kholo, apni website ke "htdocs" folder mein jao.
+3. index.html wahan upload kar do.
+   (Agar pehle se koi index.html hai to usay replace kar do.
+    Khayal rakhna: ye SHAHEEN TV wali site se alag website/domain par
+    lagana, warna SHAHEEN TV ki index.html replace ho jayegi.)
+4. Apni website ka link kholo - Video Downloader direct open ho jayega.
+
+GitHub Pages par:
+1. ZIP extract karo, index.html repository ke root mein upload karo.
+2. Settings -> Pages on kar do.
+
+ISTEMAAL KA TAREEQA
+-------------------
+1. TikTok / Instagram / Facebook / Twitter-X / Pinterest / SoundCloud
+   ki video ka link copy karo.
+2. Website par link paste karo - loading khud shuru ho jayegi.
+3. Video show ho jayegi, quality chuno, phir green "Download Karo"
+   button dabao. Progress % mein show hoga.
+4. Video mobile ke Downloads folder mein save hogi aur aam tor par
+   Gallery mein khud show ho jati hai.
+
+ZAROORI BAATEIN
+---------------
+- YouTube ka link is par NAHI chalega (API support nahi karti).
+- Agar kisi video ka seedha download browser rok de to video naye tab
+  mein khul jayegi, wahan long-press karke Download/Save kar lo.
+- Ye website internet par mojood aik free API use karti hai. Agar woh
+  API kabhi band ho jaye to video dhundna band ho sakta hai, us surat
+  mein mujhe bata dena, doosri API laga dunga.
