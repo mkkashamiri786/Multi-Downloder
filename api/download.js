@@ -30,6 +30,7 @@ function detectPlatform(url) {
   if (/(twitter|x)\.com/i.test(url)) return "twitter";
   if (/pinterest\.|pin\.it/i.test(url)) return "pinterest";
   if (/soundcloud\.com/i.test(url)) return "soundcloud";
+if (/youtube\.com|youtu\.be|youtube-nocookie\.com/i.test(url)) return "youtube";
   return null;
 }
 
